@@ -11,6 +11,8 @@ class ExerciceComptable extends Model
 {
     use BelongsToEntreprise, HasFactory;
 
+    protected $table = 'exercices_comptables';
+
     protected $fillable = [
         'entreprise_id',
         'libelle',

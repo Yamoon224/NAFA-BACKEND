@@ -10,6 +10,8 @@ class CompteBancaire extends Model
 {
     use BelongsToEntreprise, HasFactory;
 
+    protected $table = 'comptes_bancaires';
+
     protected $fillable = [
         'entreprise_id',
         'nom',

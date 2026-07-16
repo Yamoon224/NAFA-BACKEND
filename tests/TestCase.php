@@ -8,6 +8,7 @@ use App\Models\Entreprise;
 use App\Models\Poste;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\ComptabiliteProvisioningService;
 use App\Services\RoleProvisioningService;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Spatie\Permission\PermissionRegistrar;
@@ -27,6 +28,7 @@ abstract class TestCase extends BaseTestCase
         ]);
 
         app(RoleProvisioningService::class)->provisionStandardRoles($entreprise);
+        app(ComptabiliteProvisioningService::class)->provisionner($entreprise);
 
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId($entreprise->id);
@@ -78,6 +80,42 @@ abstract class TestCase extends BaseTestCase
         ]);
         $employeUser->assignRole('employe');
 
+        $comptableUser = User::create([
+            'entreprise_id' => $entreprise->id,
+            'name' => "Comptable{$suffixe}",
+            'email' => "comptable{$suffixe}@test.local",
+            'password' => 'password',
+            'actif' => true,
+        ]);
+        $comptableUser->assignRole('comptable');
+
+        $achatsUser = User::create([
+            'entreprise_id' => $entreprise->id,
+            'name' => "Achats{$suffixe}",
+            'email' => "achats{$suffixe}@test.local",
+            'password' => 'password',
+            'actif' => true,
+        ]);
+        $achatsUser->assignRole('responsable-achats');
+
+        $commercialUser = User::create([
+            'entreprise_id' => $entreprise->id,
+            'name' => "Commercial{$suffixe}",
+            'email' => "commercial{$suffixe}@test.local",
+            'password' => 'password',
+            'actif' => true,
+        ]);
+        $commercialUser->assignRole('commercial-facturation');
+
+        $agentSupportUser = User::create([
+            'entreprise_id' => $entreprise->id,
+            'name' => "AgentSupport{$suffixe}",
+            'email' => "support{$suffixe}@test.local",
+            'password' => 'password',
+            'actif' => true,
+        ]);
+        $agentSupportUser->assignRole('agent-support');
+
         $managerEmploye = Employe::create([
             'entreprise_id' => $entreprise->id,
             'user_id' => $managerUser->id,
@@ -107,7 +145,11 @@ abstract class TestCase extends BaseTestCase
 
         $registrar->setPermissionsTeamId(null);
 
-        return compact('entreprise', 'site', 'departement', 'poste', 'rhUser', 'managerUser', 'employeUser', 'managerEmploye', 'employe');
+        return compact(
+            'entreprise', 'site', 'departement', 'poste',
+            'rhUser', 'managerUser', 'employeUser', 'comptableUser', 'achatsUser', 'commercialUser', 'agentSupportUser',
+            'managerEmploye', 'employe',
+        );
     }
 
     protected function tokenPour(User $user): string

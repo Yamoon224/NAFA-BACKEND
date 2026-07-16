@@ -8,13 +8,16 @@ use App\Http\Resources\CongeAbsenceResource;
 use App\Models\CongeAbsence;
 use App\Models\Employe;
 use App\Services\CongeAbsenceService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CongeAbsenceController extends Controller
 {
-    public function __construct(private readonly CongeAbsenceService $congeAbsenceService)
-    {
+    public function __construct(
+        private readonly CongeAbsenceService $congeAbsenceService,
+        private readonly NotificationService $notificationService,
+    ) {
     }
 
     public function index(Request $request): AnonymousResourceCollection
@@ -58,8 +61,18 @@ class CongeAbsenceController extends Controller
         }
 
         $conge = CongeAbsence::create($data + ['statut' => 'soumis']);
+        $conge->load('employe.manager.user');
 
-        return new CongeAbsenceResource($conge->load('employe'));
+        if ($conge->employe->manager?->user !== null) {
+            $this->notificationService->notifier(
+                $conge->employe->manager->user,
+                'conge_a_valider',
+                'Nouvelle demande de congé à valider',
+                "{$conge->employe->nomComplet()} a soumis une demande de congé.",
+            );
+        }
+
+        return new CongeAbsenceResource($conge);
     }
 
     public function show(CongeAbsence $congeAbsence): CongeAbsenceResource

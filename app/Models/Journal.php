@@ -11,6 +11,8 @@ class Journal extends Model
 {
     use BelongsToEntreprise, HasFactory;
 
+    protected $table = 'journaux';
+
     protected $fillable = [
         'entreprise_id',
         'code',

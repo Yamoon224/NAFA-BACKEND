@@ -12,6 +12,8 @@ class CompteComptable extends Model
 {
     use BelongsToEntreprise, HasFactory;
 
+    protected $table = 'comptes_comptables';
+
     protected $fillable = [
         'entreprise_id',
         'compte_parent_id',

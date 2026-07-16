@@ -9,6 +9,10 @@ use Illuminate\Validation\ValidationException;
 
 class CongeAbsenceService
 {
+    public function __construct(private readonly NotificationService $notificationService)
+    {
+    }
+
     public function soumettre(CongeAbsence $conge): CongeAbsence
     {
         $this->assertStatut($conge, ['brouillon']);
@@ -48,6 +52,15 @@ class CongeAbsenceService
 
             $conge->employe->decrement('solde_conge_jours', (float) $conge->nombre_jours);
 
+            if ($conge->employe->user !== null) {
+                $this->notificationService->notifier(
+                    $conge->employe->user,
+                    'conge_valide',
+                    'Votre demande de congé est validée',
+                    "Votre demande du {$conge->date_debut->format('d/m/Y')} au {$conge->date_fin->format('d/m/Y')} a été validée.",
+                );
+            }
+
             return $conge;
         });
     }
@@ -60,6 +73,15 @@ class CongeAbsenceService
             'statut' => 'refuse',
             'motif_refus' => $motifRefus,
         ]);
+
+        if ($conge->employe->user !== null) {
+            $this->notificationService->notifier(
+                $conge->employe->user,
+                'conge_refuse',
+                'Votre demande de congé est refusée',
+                $motifRefus,
+            );
+        }
 
         return $conge;
     }

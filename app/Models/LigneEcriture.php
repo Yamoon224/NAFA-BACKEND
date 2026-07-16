@@ -10,6 +10,8 @@ class LigneEcriture extends Model
 {
     use HasFactory;
 
+    protected $table = 'lignes_ecriture';
+
     protected $fillable = [
         'ecriture_id',
         'compte_comptable_id',

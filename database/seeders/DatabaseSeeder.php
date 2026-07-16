@@ -2,12 +2,17 @@
 
 namespace Database\Seeders;
 
+use App\Models\Article;
+use App\Models\Client;
 use App\Models\Departement;
 use App\Models\Employe;
 use App\Models\Entreprise;
+use App\Models\Fournisseur;
 use App\Models\Poste;
+use App\Models\Produit;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\ComptabiliteProvisioningService;
 use App\Services\RoleProvisioningService;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\PermissionRegistrar;
@@ -17,6 +22,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $roles = app(RoleProvisioningService::class);
+        $comptabilite = app(ComptabiliteProvisioningService::class);
         $registrar = app(PermissionRegistrar::class);
 
         // --- Super administrateur (plateforme, sans entreprise) ---
@@ -41,11 +47,12 @@ class DatabaseSeeder extends Seeder
             'langue' => 'fr',
             'fuseau_horaire' => 'Africa/Abidjan',
             'statut' => 'actif',
-            'modules_actifs' => ['ADM', 'ENT', 'RH', 'PRE'],
+            'modules_actifs' => ['ADM', 'ENT', 'RH', 'PRE', 'CPT', 'APP', 'FAC', 'SUP', 'RPT', 'NOT'],
             'limite_employes' => 50,
         ]);
 
         $roles->provisionStandardRoles($entreprise);
+        $comptabilite->provisionner($entreprise);
         $registrar->setPermissionsTeamId($entreprise->id);
 
         $site = Site::create([
@@ -74,6 +81,10 @@ class DatabaseSeeder extends Seeder
             ['role' => 'responsable-rh', 'name' => 'Responsable RH', 'email' => 'rh@nafa-demo.test'],
             ['role' => 'manager', 'name' => 'Manager Équipe', 'email' => 'manager@nafa-demo.test'],
             ['role' => 'employe', 'name' => 'Employé Démo', 'email' => 'employe@nafa-demo.test'],
+            ['role' => 'comptable', 'name' => 'Comptable Démo', 'email' => 'comptable@nafa-demo.test'],
+            ['role' => 'responsable-achats', 'name' => 'Responsable Achats', 'email' => 'achats@nafa-demo.test'],
+            ['role' => 'commercial-facturation', 'name' => 'Commercial Démo', 'email' => 'commercial@nafa-demo.test'],
+            ['role' => 'agent-support', 'name' => 'Agent Support', 'email' => 'support@nafa-demo.test'],
         ];
 
         $createdUsers = [];
@@ -120,6 +131,39 @@ class DatabaseSeeder extends Seeder
             'date_embauche' => now()->subYear(),
             'statut' => 'actif',
             'solde_conge_jours' => 24,
+        ]);
+
+        // --- Données de démonstration Achats & Ventes ---
+        Fournisseur::create([
+            'entreprise_id' => $entreprise->id,
+            'nom' => 'Fournisseur Demo SARL',
+            'email' => 'contact@fournisseur-demo.test',
+            'statut' => 'actif',
+        ]);
+
+        Article::create([
+            'entreprise_id' => $entreprise->id,
+            'reference' => 'ART-0001',
+            'nom' => 'Ramette de papier A4',
+            'unite' => 'unité',
+            'prix_achat' => 3500,
+            'stock_actuel' => 20,
+            'seuil_reapprovisionnement' => 10,
+        ]);
+
+        Client::create([
+            'entreprise_id' => $entreprise->id,
+            'nom' => 'Client Demo SARL',
+            'email' => 'contact@client-demo.test',
+            'statut' => 'actif',
+        ]);
+
+        Produit::create([
+            'entreprise_id' => $entreprise->id,
+            'reference' => 'PRD-0001',
+            'nom' => 'Prestation de conseil',
+            'unite' => 'jour',
+            'prix_unitaire' => 150000,
         ]);
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Requests\Ent\UpdateEntrepriseRequest;
 use App\Http\Resources\EntrepriseResource;
 use App\Models\Entreprise;
 use App\Models\User;
+use App\Services\ComptabiliteProvisioningService;
 use App\Services\RoleProvisioningService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +16,10 @@ use Spatie\Permission\PermissionRegistrar;
 
 class EntrepriseController extends Controller
 {
-    public function __construct(private readonly RoleProvisioningService $roleProvisioningService)
-    {
+    public function __construct(
+        private readonly RoleProvisioningService $roleProvisioningService,
+        private readonly ComptabiliteProvisioningService $comptabiliteProvisioningService,
+    ) {
     }
 
     public function index(): AnonymousResourceCollection
@@ -42,6 +45,7 @@ class EntrepriseController extends Controller
             ]);
 
             $this->roleProvisioningService->provisionStandardRoles($entreprise);
+            $this->comptabiliteProvisioningService->provisionner($entreprise);
 
             $admin = new User([
                 'entreprise_id' => $entreprise->id,
