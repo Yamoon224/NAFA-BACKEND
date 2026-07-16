@@ -60,4 +60,17 @@ class AuthController extends Controller
 
         return response()->json(['message' => 'Déconnecté.']);
     }
+
+    public function mettreAJourPreferencesNotifications(Request $request): UserResource
+    {
+        $data = $request->validate([
+            'notifications_email_actives' => ['required', 'boolean'],
+            'notifications_sms_actives' => ['required', 'boolean'],
+        ]);
+
+        $user = $request->user();
+        $user->update($data);
+
+        return new UserResource($user->load(['entreprise', 'employe', 'roles']));
+    }
 }

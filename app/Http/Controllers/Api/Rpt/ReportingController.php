@@ -9,8 +9,10 @@ use App\Models\Employe;
 use App\Models\Facture;
 use App\Models\Pointage;
 use App\Models\Ticket;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportingController extends Controller
 {
@@ -18,6 +20,64 @@ class ReportingController extends Controller
     {
         abort_unless($request->user()->can('rh.employes.voir'), 403);
 
+        return response()->json(['data' => $this->donneesRh()]);
+    }
+
+    public function finance(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('ventes.factures.gerer') || $request->user()->can('cpt.ecritures.voir'), 403);
+
+        return response()->json(['data' => $this->donneesFinance()]);
+    }
+
+    public function achats(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('achats.stock.voir'), 403);
+
+        return response()->json(['data' => $this->donneesAchats()]);
+    }
+
+    public function support(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('support.tickets.voir_tous'), 403);
+
+        return response()->json(['data' => $this->donneesSupport()]);
+    }
+
+    /**
+     * Rapport PDF consolidé : chaque section n'apparaît que si l'utilisateur
+     * dispose de la permission correspondante (mêmes règles que les
+     * endpoints JSON ci-dessus).
+     */
+    public function pdf(Request $request): Response
+    {
+        $user = $request->user();
+
+        $sections = [];
+
+        if ($user->can('rh.employes.voir')) {
+            $sections['rh'] = $this->donneesRh();
+        }
+        if ($user->can('ventes.factures.gerer') || $user->can('cpt.ecritures.voir')) {
+            $sections['finance'] = $this->donneesFinance();
+        }
+        if ($user->can('achats.stock.voir')) {
+            $sections['achats'] = $this->donneesAchats();
+        }
+        if ($user->can('support.tickets.voir_tous')) {
+            $sections['support'] = $this->donneesSupport();
+        }
+
+        $pdf = Pdf::loadView('pdf.rapport', [
+            'entreprise' => $user->entreprise,
+            'sections' => $sections,
+        ]);
+
+        return $pdf->stream('rapport-'.now()->format('Y-m-d').'.pdf');
+    }
+
+    private function donneesRh(): array
+    {
         $effectifTotal = Employe::where('statut', 'actif')->count();
 
         $presentsAujourdhui = Pointage::whereDate('horodatage', now()->toDateString())
@@ -32,18 +92,16 @@ class ReportingController extends Controller
 
         $congesEnAttente = CongeAbsence::whereIn('statut', ['soumis', 'valide_manager'])->count();
 
-        return response()->json(['data' => [
+        return [
             'effectif_total' => $effectifTotal,
             'taux_presence' => $effectifTotal > 0 ? round($presentsAujourdhui / $effectifTotal * 100, 1) : 0,
             'conges_en_cours' => $congesEnCours,
             'conges_en_attente_validation' => $congesEnAttente,
-        ]]);
+        ];
     }
 
-    public function finance(Request $request): JsonResponse
+    private function donneesFinance(): array
     {
-        abort_unless($request->user()->can('ventes.factures.gerer') || $request->user()->can('cpt.ecritures.voir'), 403);
-
         $anneeEnCours = now()->year;
 
         $chiffreAffaires = Facture::whereIn('statut', ['validee', 'partiellement_payee', 'payee'])
@@ -60,31 +118,27 @@ class ReportingController extends Controller
             ->where('date_echeance', '<', now())
             ->count();
 
-        return response()->json(['data' => [
+        return [
             'chiffre_affaires_annee' => round((float) $chiffreAffaires, 2),
             'encours_clients' => round((float) $encours, 2),
             'factures_en_retard' => $facturesEnRetard,
-        ]]);
+        ];
     }
 
-    public function achats(Request $request): JsonResponse
+    private function donneesAchats(): array
     {
-        abort_unless($request->user()->can('achats.stock.voir'), 403);
-
         $articlesSousLeSeuil = Article::whereNotNull('seuil_reapprovisionnement')
             ->whereColumn('stock_actuel', '<', 'seuil_reapprovisionnement')
             ->count();
 
-        return response()->json(['data' => [
+        return [
             'articles_sous_le_seuil' => $articlesSousLeSeuil,
             'valeur_stock' => round((float) Article::selectRaw('COALESCE(SUM(stock_actuel * prix_achat), 0) as v')->value('v'), 2),
-        ]]);
+        ];
     }
 
-    public function support(Request $request): JsonResponse
+    private function donneesSupport(): array
     {
-        abort_unless($request->user()->can('support.tickets.voir_tous'), 403);
-
         $ticketsOuverts = Ticket::whereIn('statut', ['nouveau', 'en_cours', 'en_attente'])->count();
 
         $ticketsResolus = Ticket::whereNotNull('resolu_le')->get();
@@ -92,10 +146,10 @@ class ReportingController extends Controller
             ? 0
             : (int) round($ticketsResolus->avg(fn (Ticket $t) => $t->ouvert_le->diffInMinutes($t->resolu_le)));
 
-        return response()->json(['data' => [
+        return [
             'tickets_ouverts' => $ticketsOuverts,
             'tickets_en_retard' => Ticket::whereIn('statut', ['nouveau', 'en_cours'])->get()->filter->estEnRetard()->count(),
             'temps_moyen_resolution_minutes' => $tempsMoyenMinutes,
-        ]]);
+        ];
     }
 }

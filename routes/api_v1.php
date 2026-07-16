@@ -24,6 +24,8 @@ use App\Http\Controllers\Api\Fac\DevisController;
 use App\Http\Controllers\Api\Fac\FactureController;
 use App\Http\Controllers\Api\Fac\ProduitController;
 use App\Http\Controllers\Api\Not\NotificationController;
+use App\Http\Controllers\Api\Portail\PortailCommandeController;
+use App\Http\Controllers\Api\Portail\PortailFactureController;
 use App\Http\Controllers\Api\Presence\FeuilleDeTempsController;
 use App\Http\Controllers\Api\Presence\PlanningController;
 use App\Http\Controllers\Api\Presence\PointageController;
@@ -45,6 +47,7 @@ Route::post('auth/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
+    Route::patch('auth/preferences-notifications', [AuthController::class, 'mettreAJourPreferencesNotifications']);
 
     // Console d'administration (Super Admin uniquement, appliqué par EntreprisePolicy)
     Route::prefix('admin')->group(function () {
@@ -131,6 +134,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Module Approvisionnement & Achats
     Route::prefix('achats')->group(function () {
         Route::apiResource('fournisseurs', FournisseurController::class);
+        Route::post('fournisseurs/{fournisseur}/portail-acces', [FournisseurController::class, 'creerAccesPortail']);
 
         Route::get('articles/alertes', [ArticleController::class, 'alertes']);
         Route::apiResource('articles', ArticleController::class);
@@ -148,6 +152,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Module Facturation & Ventes
     Route::prefix('ventes')->group(function () {
         Route::apiResource('clients', ClientController::class);
+        Route::post('clients/{client}/portail-acces', [ClientController::class, 'creerAccesPortail']);
         Route::apiResource('produits', ProduitController::class);
 
         Route::apiResource('devis', DevisController::class)
@@ -156,6 +161,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('devis/{devis}/accepter', [DevisController::class, 'accepter']);
         Route::post('devis/{devis}/refuser', [DevisController::class, 'refuser']);
         Route::post('devis/{devis}/convertir-facture', [DevisController::class, 'convertirEnFacture']);
+        Route::get('devis/{devis}/pdf', [DevisController::class, 'telechargerPdf']);
 
         Route::apiResource('factures', FactureController::class)->only(['index', 'store', 'show', 'update']);
         Route::post('factures/{facture}/valider', [FactureController::class, 'valider']);
@@ -186,6 +192,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('finance', [ReportingController::class, 'finance']);
         Route::get('achats', [ReportingController::class, 'achats']);
         Route::get('support', [ReportingController::class, 'support']);
+        Route::get('pdf', [ReportingController::class, 'pdf']);
     });
 
     // Notifications & Communication
@@ -193,5 +200,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [NotificationController::class, 'index']);
         Route::patch('{notification}/lu', [NotificationController::class, 'marquerLu']);
         Route::post('marquer-tout-lu', [NotificationController::class, 'marquerToutLu']);
+    });
+
+    // Portail Client / Fournisseur (§3, acteur externe — accès en lecture seule
+    // scopé à ses propres factures ou commandes)
+    Route::prefix('portail')->middleware('portail')->group(function () {
+        Route::get('factures', [PortailFactureController::class, 'index']);
+        Route::get('factures/{facture}', [PortailFactureController::class, 'show']);
+        Route::get('factures/{facture}/pdf', [PortailFactureController::class, 'telechargerPdf']);
+
+        Route::get('commandes', [PortailCommandeController::class, 'index']);
+        Route::get('commandes/{commande}', [PortailCommandeController::class, 'show']);
     });
 });

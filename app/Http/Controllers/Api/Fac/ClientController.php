@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Fac;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ClientResource;
+use App\Http\Resources\UserResource;
 use App\Models\Client;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -60,5 +62,32 @@ class ClientController extends Controller
         $client->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Ouvre un accès au portail (§3, acteur « Client / Fournisseur ») pour
+     * ce client : crée un compte utilisateur sans rôle interne, scopé
+     * uniquement sur ses propres factures via client_id.
+     */
+    public function creerAccesPortail(Request $request, Client $client): UserResource
+    {
+        $this->authorize('gererClients', Client::class);
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $user = new User([
+            'entreprise_id' => $client->entreprise_id,
+            'client_id' => $client->id,
+            'name' => $client->nom,
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'actif' => true,
+        ]);
+        $user->save();
+
+        return new UserResource($user);
     }
 }

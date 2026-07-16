@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Achats;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\FournisseurResource;
+use App\Http\Resources\UserResource;
 use App\Models\Fournisseur;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -60,5 +62,32 @@ class FournisseurController extends Controller
         $fournisseur->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Ouvre un accès au portail (§3, acteur « Client / Fournisseur ») pour
+     * ce fournisseur : crée un compte utilisateur sans rôle interne, scopé
+     * uniquement sur ses propres commandes via fournisseur_id.
+     */
+    public function creerAccesPortail(Request $request, Fournisseur $fournisseur): UserResource
+    {
+        $this->authorize('gererFournisseurs', Fournisseur::class);
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $user = new User([
+            'entreprise_id' => $fournisseur->entreprise_id,
+            'fournisseur_id' => $fournisseur->id,
+            'name' => $fournisseur->nom,
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'actif' => true,
+        ]);
+        $user->save();
+
+        return new UserResource($user);
     }
 }

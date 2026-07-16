@@ -8,13 +8,18 @@ use App\Http\Resources\DevisResource;
 use App\Http\Resources\FactureResource;
 use App\Models\Devis;
 use App\Services\DevisService;
+use App\Services\PdfGenerationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DevisController extends Controller
 {
-    public function __construct(private readonly DevisService $devisService)
-    {
+    public function __construct(
+        private readonly DevisService $devisService,
+        private readonly PdfGenerationService $pdfGenerationService,
+    ) {
     }
 
     public function index(Request $request): AnonymousResourceCollection
@@ -69,5 +74,14 @@ class DevisController extends Controller
         $facture = $this->devisService->convertirEnFacture($devis);
 
         return new FactureResource($facture->load(['client', 'lignes']));
+    }
+
+    public function telechargerPdf(Devis $devis): StreamedResponse
+    {
+        $devis = $this->pdfGenerationService->genererDevis($devis);
+
+        $nomFichier = ($devis->numero ?? "brouillon-{$devis->id}").'.pdf';
+
+        return Storage::disk('local')->download($devis->chemin_fichier, $nomFichier);
     }
 }

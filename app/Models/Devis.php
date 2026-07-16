@@ -23,12 +23,15 @@ class Devis extends Model
         'date_devis',
         'date_validite',
         'remise_pourcent',
+        'chemin_fichier',
+        'genere_le',
     ];
 
     protected $casts = [
         'date_devis' => 'date',
         'date_validite' => 'date',
         'remise_pourcent' => 'decimal:2',
+        'genere_le' => 'datetime',
     ];
 
     public function client(): BelongsTo
