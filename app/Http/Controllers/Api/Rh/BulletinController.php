@@ -7,12 +7,19 @@ use App\Http\Resources\BulletinResource;
 use App\Models\Bulletin;
 use App\Models\ElementPaie;
 use App\Models\Employe;
+use App\Services\PdfGenerationService;
 use App\Support\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BulletinController extends Controller
 {
+    public function __construct(private readonly PdfGenerationService $pdfGenerationService)
+    {
+    }
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $user = $request->user();
@@ -61,5 +68,19 @@ class BulletinController extends Controller
         );
 
         return new BulletinResource($bulletin);
+    }
+
+    public function telechargerPdf(Request $request, Bulletin $bulletin): StreamedResponse
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user->can('rh.employes.gerer') || $bulletin->employe->user_id === $user->id,
+            403
+        );
+
+        $bulletin = $this->pdfGenerationService->genererBulletin($bulletin);
+
+        return Storage::disk('local')->download($bulletin->chemin_fichier, "bulletin-{$bulletin->periode}.pdf");
     }
 }

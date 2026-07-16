@@ -27,6 +27,7 @@ class Ticket extends Model
         'ouvert_le',
         'premiere_prise_en_charge_le',
         'mis_en_attente_le',
+        'escalade_le',
         'temps_attente_minutes',
         'resolu_le',
         'cloture_le',
@@ -37,6 +38,7 @@ class Ticket extends Model
         'ouvert_le' => 'datetime',
         'premiere_prise_en_charge_le' => 'datetime',
         'mis_en_attente_le' => 'datetime',
+        'escalade_le' => 'datetime',
         'resolu_le' => 'datetime',
         'cloture_le' => 'datetime',
     ];
@@ -76,5 +78,24 @@ class Ticket extends Model
         $minutesEcoulees = $this->ouvert_le->diffInMinutes(now()) - $this->temps_attente_minutes;
 
         return $minutesEcoulees > $delai;
+    }
+
+    /**
+     * Un ticket non pris en charge (statut encore « nouveau ») au-delà du
+     * délai de prise en charge de sa catégorie doit être escaladé (§5.8).
+     */
+    public function estEnRetardPriseEnCharge(): bool
+    {
+        if ($this->statut !== 'nouveau' || $this->escalade_le !== null) {
+            return false;
+        }
+
+        $delai = $this->categorie?->delai_prise_en_charge_minutes;
+
+        if ($delai === null) {
+            return false;
+        }
+
+        return $this->ouvert_le->diffInMinutes(now()) > $delai;
     }
 }

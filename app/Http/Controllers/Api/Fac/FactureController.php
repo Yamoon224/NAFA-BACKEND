@@ -8,13 +8,18 @@ use App\Http\Resources\FactureResource;
 use App\Http\Resources\PaiementResource;
 use App\Models\Facture;
 use App\Services\FactureService;
+use App\Services\PdfGenerationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FactureController extends Controller
 {
-    public function __construct(private readonly FactureService $factureService)
-    {
+    public function __construct(
+        private readonly FactureService $factureService,
+        private readonly PdfGenerationService $pdfGenerationService,
+    ) {
     }
 
     public function index(Request $request): AnonymousResourceCollection
@@ -95,5 +100,14 @@ class FactureController extends Controller
         ]);
 
         return new PaiementResource($paiement);
+    }
+
+    public function telechargerPdf(Facture $facture): StreamedResponse
+    {
+        $facture = $this->pdfGenerationService->genererFacture($facture);
+
+        $nomFichier = ($facture->numero ?? "brouillon-{$facture->id}").'.pdf';
+
+        return Storage::disk('local')->download($facture->chemin_fichier, $nomFichier);
     }
 }

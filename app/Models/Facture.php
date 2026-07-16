@@ -27,6 +27,8 @@ class Facture extends Model
         'montant_tva',
         'montant_ttc',
         'montant_paye',
+        'chemin_fichier',
+        'genere_le',
     ];
 
     protected $casts = [
@@ -36,6 +38,7 @@ class Facture extends Model
         'montant_tva' => 'decimal:2',
         'montant_ttc' => 'decimal:2',
         'montant_paye' => 'decimal:2',
+        'genere_le' => 'datetime',
     ];
 
     public function client(): BelongsTo

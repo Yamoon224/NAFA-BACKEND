@@ -16,7 +16,9 @@ use App\Http\Controllers\Api\Cpt\TaxeController;
 use App\Http\Controllers\Api\Ent\DepartementController;
 use App\Http\Controllers\Api\Ent\EntrepriseController;
 use App\Http\Controllers\Api\Ent\PosteController;
+use App\Http\Controllers\Api\Ent\RoleAdminController;
 use App\Http\Controllers\Api\Ent\SiteController;
+use App\Http\Controllers\Api\Ent\SupervisionController;
 use App\Http\Controllers\Api\Fac\ClientController;
 use App\Http\Controllers\Api\Fac\DevisController;
 use App\Http\Controllers\Api\Fac\FactureController;
@@ -50,6 +52,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('entreprises/{entreprise}/suspendre', [EntrepriseController::class, 'suspendre']);
         Route::post('entreprises/{entreprise}/reactiver', [EntrepriseController::class, 'reactiver']);
         Route::post('entreprises/{entreprise}/cloturer', [EntrepriseController::class, 'cloturer']);
+
+        Route::get('supervision', [SupervisionController::class, 'apercu']);
+
+        Route::get('permissions-catalogue', [RoleAdminController::class, 'permissionsCatalogue']);
+        Route::get('entreprises/{entreprise}/roles', [RoleAdminController::class, 'index']);
+        Route::put('entreprises/{entreprise}/roles/{role}', [RoleAdminController::class, 'update']);
     });
 
     // Structure organisationnelle (module ENT)
@@ -79,6 +87,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('bulletins', [BulletinController::class, 'index']);
         Route::post('bulletins/generer', [BulletinController::class, 'genererPourPeriode']);
+        Route::get('bulletins/{bulletin}/pdf', [BulletinController::class, 'telechargerPdf']);
     });
 
     // Module Présence
@@ -152,6 +161,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('factures/{facture}/valider', [FactureController::class, 'valider']);
         Route::post('factures/{facture}/avoir', [FactureController::class, 'emettreAvoir']);
         Route::post('factures/{facture}/paiements', [FactureController::class, 'enregistrerPaiement']);
+        Route::get('factures/{facture}/pdf', [FactureController::class, 'telechargerPdf']);
     });
 
     // Module Tickets & Support
