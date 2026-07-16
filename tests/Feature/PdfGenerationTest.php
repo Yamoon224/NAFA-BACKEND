@@ -67,4 +67,43 @@ class PdfGenerationTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    public function test_le_pdf_dune_facture_dune_autre_entreprise_est_introuvable(): void
+    {
+        $a = $this->creerEntrepriseDeTest('A');
+        $b = $this->creerEntrepriseDeTest('B');
+
+        $clientA = Client::create(['entreprise_id' => $a['entreprise']->id, 'nom' => 'Client A', 'statut' => 'actif']);
+
+        Sanctum::actingAs($a['commercialUser']);
+        $facture = $this->postJson('/api/v1/ventes/factures', [
+            'client_id' => $clientA->id,
+            'lignes' => [['libelle' => 'Prestation', 'quantite' => 1, 'prix_unitaire' => 1000, 'taux_tva' => 0]],
+        ]);
+        $factureId = $facture->json('data.id');
+        $this->postJson("/api/v1/ventes/factures/{$factureId}/valider")->assertOk();
+
+        Sanctum::actingAs($b['commercialUser']);
+        $response = $this->get("/api/v1/ventes/factures/{$factureId}/pdf");
+
+        $response->assertNotFound();
+    }
+
+    public function test_le_pdf_dun_bulletin_dune_autre_entreprise_est_introuvable(): void
+    {
+        $a = $this->creerEntrepriseDeTest('A');
+        $b = $this->creerEntrepriseDeTest('B');
+
+        Sanctum::actingAs($a['rhUser']);
+        $bulletin = $this->postJson('/api/v1/rh/bulletins/generer', [
+            'employe_id' => $a['employe']->id,
+            'periode' => now()->format('Y-m'),
+        ]);
+        $bulletinId = $bulletin->json('data.id');
+
+        Sanctum::actingAs($b['rhUser']);
+        $response = $this->get("/api/v1/rh/bulletins/{$bulletinId}/pdf");
+
+        $response->assertNotFound();
+    }
 }
