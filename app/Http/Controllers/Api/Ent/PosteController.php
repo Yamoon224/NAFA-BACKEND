@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Ent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PosteResource;
 use App\Models\Poste;
+use App\Support\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -21,7 +22,7 @@ class PosteController extends Controller
 
         $data = $request->validate([
             'nom' => ['required', 'string', 'max:255'],
-            'departement_id' => ['nullable', 'exists:departements,id'],
+            'departement_id' => ['nullable', TenantExists::make('departements')],
         ]);
 
         return new PosteResource(Poste::create($data));
@@ -38,7 +39,7 @@ class PosteController extends Controller
 
         $data = $request->validate([
             'nom' => ['sometimes', 'required', 'string', 'max:255'],
-            'departement_id' => ['nullable', 'exists:departements,id'],
+            'departement_id' => ['nullable', TenantExists::make('departements')],
         ]);
 
         $poste->update($data);

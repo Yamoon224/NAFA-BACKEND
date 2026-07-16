@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Rh;
 
+use App\Support\TenantExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreContratRequest extends FormRequest
@@ -14,7 +15,7 @@ class StoreContratRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employe_id' => ['required', 'exists:employes,id'],
+            'employe_id' => ['required', TenantExists::make('employes')],
             'type' => ['required', 'in:cdi,cdd,stage,interim,autre'],
             'date_debut' => ['required', 'date'],
             'date_fin' => ['nullable', 'date', 'after_or_equal:date_debut'],

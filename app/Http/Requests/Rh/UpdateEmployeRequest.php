@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Rh;
 
+use App\Support\TenantExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateEmployeRequest extends FormRequest
@@ -14,11 +15,11 @@ class UpdateEmployeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['nullable', 'exists:users,id'],
-            'site_id' => ['nullable', 'exists:sites,id'],
-            'departement_id' => ['nullable', 'exists:departements,id'],
-            'poste_id' => ['nullable', 'exists:postes,id'],
-            'manager_id' => ['nullable', 'exists:employes,id'],
+            'user_id' => ['nullable', TenantExists::make('users')],
+            'site_id' => ['nullable', TenantExists::make('sites')],
+            'departement_id' => ['nullable', TenantExists::make('departements')],
+            'poste_id' => ['nullable', TenantExists::make('postes')],
+            'manager_id' => ['nullable', TenantExists::make('employes')],
             'matricule' => ['sometimes', 'required', 'string', 'max:50'],
             'civilite' => ['nullable', 'string', 'max:20'],
             'nom' => ['sometimes', 'required', 'string', 'max:255'],

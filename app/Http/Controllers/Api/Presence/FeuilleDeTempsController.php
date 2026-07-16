@@ -7,6 +7,7 @@ use App\Http\Resources\FeuilleDeTempsResource;
 use App\Models\Employe;
 use App\Models\FeuilleDeTemps;
 use App\Services\FeuilleDeTempsService;
+use App\Support\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -47,7 +48,7 @@ class FeuilleDeTempsController extends Controller
         );
 
         $data = $request->validate([
-            'employe_id' => ['required', 'exists:employes,id'],
+            'employe_id' => ['required', TenantExists::make('employes')],
             'periode' => ['required', 'date_format:Y-m'],
         ]);
 

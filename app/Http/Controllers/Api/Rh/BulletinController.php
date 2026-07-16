@@ -7,6 +7,7 @@ use App\Http\Resources\BulletinResource;
 use App\Models\Bulletin;
 use App\Models\ElementPaie;
 use App\Models\Employe;
+use App\Support\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -35,7 +36,7 @@ class BulletinController extends Controller
         abort_unless($request->user()->can('rh.employes.gerer'), 403);
 
         $data = $request->validate([
-            'employe_id' => ['required', 'exists:employes,id'],
+            'employe_id' => ['required', TenantExists::make('employes')],
             'periode' => ['required', 'date_format:Y-m'],
         ]);
 

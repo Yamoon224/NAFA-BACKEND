@@ -51,4 +51,37 @@ class TenantIsolationTest extends TestCase
         $this->assertNotNull($roleB);
         $this->assertNotEquals($roleA->id, $roleB->id);
     }
+
+    public function test_un_admin_ne_peut_pas_rattacher_un_employe_a_un_manager_dune_autre_entreprise(): void
+    {
+        $a = $this->creerEntrepriseDeTest('A');
+        $b = $this->creerEntrepriseDeTest('B');
+
+        $token = $this->tokenPour($a['rhUser']);
+
+        $response = $this->putJson("/api/v1/rh/employes/{$a['employe']->id}", [
+            'manager_id' => $b['managerEmploye']->id,
+        ], ['Authorization' => "Bearer {$token}"]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('manager_id');
+    }
+
+    public function test_un_admin_ne_peut_pas_creer_un_contrat_pour_un_employe_dune_autre_entreprise(): void
+    {
+        $a = $this->creerEntrepriseDeTest('A');
+        $b = $this->creerEntrepriseDeTest('B');
+
+        $token = $this->tokenPour($a['rhUser']);
+
+        $response = $this->postJson('/api/v1/rh/contrats', [
+            'employe_id' => $b['employe']->id,
+            'type' => 'cdi',
+            'date_debut' => '2026-01-01',
+            'salaire_base' => 100000,
+        ], ['Authorization' => "Bearer {$token}"]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('employe_id');
+    }
 }

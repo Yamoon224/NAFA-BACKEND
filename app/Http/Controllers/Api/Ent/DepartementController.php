@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Ent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DepartementResource;
 use App\Models\Departement;
+use App\Support\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -21,8 +22,8 @@ class DepartementController extends Controller
 
         $data = $request->validate([
             'nom' => ['required', 'string', 'max:255'],
-            'site_id' => ['nullable', 'exists:sites,id'],
-            'departement_parent_id' => ['nullable', 'exists:departements,id'],
+            'site_id' => ['nullable', TenantExists::make('sites')],
+            'departement_parent_id' => ['nullable', TenantExists::make('departements')],
         ]);
 
         return new DepartementResource(Departement::create($data));
@@ -39,8 +40,8 @@ class DepartementController extends Controller
 
         $data = $request->validate([
             'nom' => ['sometimes', 'required', 'string', 'max:255'],
-            'site_id' => ['nullable', 'exists:sites,id'],
-            'departement_parent_id' => ['nullable', 'exists:departements,id'],
+            'site_id' => ['nullable', TenantExists::make('sites')],
+            'departement_parent_id' => ['nullable', TenantExists::make('departements')],
         ]);
 
         $departement->update($data);

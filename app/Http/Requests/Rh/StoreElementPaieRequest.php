@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Rh;
 
+use App\Support\TenantExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreElementPaieRequest extends FormRequest
@@ -14,7 +15,7 @@ class StoreElementPaieRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employe_id' => ['required', 'exists:employes,id'],
+            'employe_id' => ['required', TenantExists::make('employes')],
             'type' => ['required', 'in:salaire_base,prime,retenue'],
             'libelle' => ['required', 'string', 'max:255'],
             'montant' => ['required', 'numeric'],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Presence;
 
+use App\Support\TenantExists;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePlanningRequest extends FormRequest
@@ -14,8 +15,8 @@ class StorePlanningRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employe_id' => ['required', 'exists:employes,id'],
-            'regle_horaire_id' => ['nullable', 'exists:regle_horaires,id'],
+            'employe_id' => ['required', TenantExists::make('employes')],
+            'regle_horaire_id' => ['nullable', TenantExists::make('regle_horaires')],
             'date_debut' => ['required', 'date'],
             'date_fin' => ['nullable', 'date', 'after_or_equal:date_debut'],
             'jours_travailles' => ['nullable', 'array'],
