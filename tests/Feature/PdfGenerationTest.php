@@ -106,4 +106,42 @@ class PdfGenerationTest extends TestCase
 
         $response->assertNotFound();
     }
+
+    public function test_le_pdf_dun_devis_est_telechargeable(): void
+    {
+        $acteurs = $this->creerEntrepriseDeTest();
+        $client = Client::create(['entreprise_id' => $acteurs['entreprise']->id, 'nom' => 'Client Test', 'statut' => 'actif']);
+
+        Sanctum::actingAs($acteurs['commercialUser']);
+        $devis = $this->postJson('/api/v1/ventes/devis', [
+            'client_id' => $client->id,
+            'lignes' => [['libelle' => 'Prestation', 'quantite' => 1, 'prix_unitaire' => 1000, 'taux_tva' => 0]],
+        ]);
+        $devisId = $devis->json('data.id');
+
+        $response = $this->get("/api/v1/ventes/devis/{$devisId}/pdf");
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_le_pdf_dun_devis_dune_autre_entreprise_est_introuvable(): void
+    {
+        $a = $this->creerEntrepriseDeTest('A');
+        $b = $this->creerEntrepriseDeTest('B');
+
+        $clientA = Client::create(['entreprise_id' => $a['entreprise']->id, 'nom' => 'Client A', 'statut' => 'actif']);
+
+        Sanctum::actingAs($a['commercialUser']);
+        $devis = $this->postJson('/api/v1/ventes/devis', [
+            'client_id' => $clientA->id,
+            'lignes' => [['libelle' => 'Prestation', 'quantite' => 1, 'prix_unitaire' => 1000, 'taux_tva' => 0]],
+        ]);
+        $devisId = $devis->json('data.id');
+
+        Sanctum::actingAs($b['commercialUser']);
+        $response = $this->get("/api/v1/ventes/devis/{$devisId}/pdf");
+
+        $response->assertNotFound();
+    }
 }
