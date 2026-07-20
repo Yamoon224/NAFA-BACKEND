@@ -6,10 +6,20 @@ use App\Models\Concerns\LogsTenantActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Activity;
 
 class Entreprise extends Model
 {
     use HasFactory, LogsTenantActivity;
+
+    /**
+     * L'entreprise est elle-même le tenant : à la différence des autres
+     * modèles, elle n'a pas de colonne entreprise_id, c'est son propre id.
+     */
+    public function tapActivity(Activity $activity, string $eventName): void
+    {
+        $activity->entreprise_id = $this->id;
+    }
 
     protected $fillable = [
         'raison_sociale',

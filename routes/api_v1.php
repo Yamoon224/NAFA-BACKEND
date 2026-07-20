@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Cpt\JournalController;
 use App\Http\Controllers\Api\Cpt\TaxeController;
 use App\Http\Controllers\Api\Ent\DepartementController;
 use App\Http\Controllers\Api\Ent\EntrepriseController;
+use App\Http\Controllers\Api\Ent\EntrepriseModulesController;
 use App\Http\Controllers\Api\Ent\PosteController;
 use App\Http\Controllers\Api\Ent\RoleAdminController;
 use App\Http\Controllers\Api\Ent\SiteController;
@@ -55,6 +56,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('entreprises/{entreprise}/suspendre', [EntrepriseController::class, 'suspendre']);
         Route::post('entreprises/{entreprise}/reactiver', [EntrepriseController::class, 'reactiver']);
         Route::post('entreprises/{entreprise}/cloturer', [EntrepriseController::class, 'cloturer']);
+        Route::get('entreprises/{entreprise}/activites', [EntrepriseController::class, 'activites']);
+        Route::get('entreprises/{entreprise}/modules/{module}', [EntrepriseModulesController::class, 'index']);
 
         Route::get('supervision', [SupervisionController::class, 'apercu']);
 

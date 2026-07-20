@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Ent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ent\StoreEntrepriseRequest;
 use App\Http\Requests\Ent\UpdateEntrepriseRequest;
+use App\Http\Resources\ActiviteResource;
 use App\Http\Resources\EntrepriseResource;
 use App\Models\Entreprise;
 use App\Models\User;
@@ -12,6 +13,7 @@ use App\Services\ComptabiliteProvisioningService;
 use App\Services\RoleProvisioningService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
 
 class EntrepriseController extends Controller
@@ -109,5 +111,18 @@ class EntrepriseController extends Controller
         $entreprise->update(['statut' => 'cloture']);
 
         return new EntrepriseResource($entreprise);
+    }
+
+    public function activites(Entreprise $entreprise): AnonymousResourceCollection
+    {
+        $this->authorize('view', $entreprise);
+
+        $activites = Activity::where('entreprise_id', $entreprise->id)
+            ->with('causer')
+            ->latest()
+            ->limit(100)
+            ->get();
+
+        return ActiviteResource::collection($activites);
     }
 }
